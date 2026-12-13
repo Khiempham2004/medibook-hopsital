@@ -9,17 +9,26 @@ export interface IWorkingHour {
 export interface IDoctorProfile extends Document {
   user: mongoose.Types.ObjectId;
   specialty: mongoose.Types.ObjectId;
+  department?: mongoose.Types.ObjectId;
+  hospital?: mongoose.Types.ObjectId;
+  bio?: string;
+  education?: string[];
+  languages?: string[];
   consultationFee: number;
   experienceYears: number;
   workingHours: IWorkingHour[];
-  status: "Active" | "Inactive";
+  status: "Active" | "Inactive" | "pending";
   createdAt: Date;
   updatedAt: Date;
 }
 
 const workingHourSchema = new Schema<IWorkingHour>(
   {
-    dayOfWeek: { type: String, required: true },
+    dayOfWeek: {
+      type: String,
+      enum: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+      required: true,
+    },
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
   },
@@ -37,6 +46,27 @@ const doctorProfileSchema = new Schema<IDoctorProfile>(
       type: Schema.Types.ObjectId,
       ref: "Specialty",
       required: true,
+    },
+    department: {
+      type: Schema.Types.ObjectId,
+      ref: "Department",
+    },
+    hospital: {
+      type: Schema.Types.ObjectId,
+      ref: "Hospital",
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 3000,
+    },
+    education: {
+      type: [String],
+      default: [],
+    },
+    languages: {
+      type: [String],
+      default: [],
     },
     consultationFee: {
       type: Number,
@@ -62,6 +92,10 @@ const doctorProfileSchema = new Schema<IDoctorProfile>(
     timestamps: true,
   },
 );
+
+doctorProfileSchema.index({ user: 1 }, { unique: true });
+doctorProfileSchema.index({ specialty: 1, status: 1 });
+doctorProfileSchema.index({ hospital: 1, department: 1, status: 1 });
 
 export default mongoose.model<IDoctorProfile>(
   "DoctorProfile",

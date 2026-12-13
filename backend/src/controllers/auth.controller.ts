@@ -12,7 +12,7 @@ export const register = async (
   next: NextFunction,
 ) => {
   try {
-    const { name, email, password, phone, role } = req.body;
+    const { name, email, password, phone } = req.body;
 
     const userExists = await User.findOne({ email });
 
@@ -29,7 +29,7 @@ export const register = async (
       email,
       password: hashedPassword,
       phone,
-      role,
+      role: "patient",
     });
 
     if (user) {

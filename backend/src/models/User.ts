@@ -5,7 +5,10 @@ export interface IUser extends Document {
   email: string;
   password?: string;
   phone?: string;
-  role: 'patient' | 'doctor' | 'admin';
+  role: 'patient' | 'doctor' | 'admin' | 'receptionist';
+  avatarUrl?: string;
+  isActive: boolean;
+  lastLoginAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,15 +36,29 @@ const userSchema = new Schema<IUser>(
       type: String,
       trim: true,
     },
+    avatarUrl: {
+      type: String,
+      trim: true,
+    },
     role: {
       type: String,
-      enum: ['patient', 'doctor', 'admin'],
+      enum: ['patient', 'doctor', 'admin', 'receptionist'],
       default: 'doctor',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    lastLoginAt: {
+      type: Date,
     },
   },
   {
     timestamps: true,
   }
 );
+
+userSchema.index({ name: 'text', email: 'text' });
+userSchema.index({ role: 1, isActive: 1 });
 
 export default mongoose.model<IUser>('User', userSchema);
