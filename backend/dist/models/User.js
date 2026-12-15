@@ -56,12 +56,25 @@ const userSchema = new mongoose_1.Schema({
         type: String,
         trim: true,
     },
+    avatarUrl: {
+        type: String,
+        trim: true,
+    },
     role: {
         type: String,
-        enum: ['patient', 'doctor', 'admin'],
+        enum: ['patient', 'doctor', 'admin', 'receptionist'],
         default: 'doctor',
+    },
+    isActive: {
+        type: Boolean,
+        default: true,
+    },
+    lastLoginAt: {
+        type: Date,
     },
 }, {
     timestamps: true,
 });
+userSchema.index({ name: 'text', email: 'text' });
+userSchema.index({ role: 1, isActive: 1 });
 exports.default = mongoose_1.default.model('User', userSchema);

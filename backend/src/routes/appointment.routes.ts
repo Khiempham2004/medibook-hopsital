@@ -9,13 +9,13 @@ import { authorize } from '../middlewares/role.middleware';
 
 const router = express.Router();
 
-// Tự động lấy danh sách lịch dựa theo token đăng nhập (Dùng chung cho cả Patient & Doctor)
+// Tự động lấy danh sách lịch dựa theo token đăng nhập
 router.get('/me', protect, getMyAppointments);
 
-// Patient tự đặt lịch, Admin đặt lịch thay bệnh nhân
-router.post('/', protect, authorize('patient', 'admin'), createAppointment);
+// Patient tự đặt lịch, Admin và lễ tân đặt lịch thay bệnh nhân
+router.post('/', protect, authorize('patient', 'admin', 'receptionist'), createAppointment);
 
-// Bác sĩ / Admin cập nhật trạng thái lịch
-router.patch('/:id/status', protect, authorize('doctor', 'admin'), updateAppointmentStatus);
+// Bác sĩ / Admin / lễ tân cập nhật trạng thái lịch
+router.patch('/:id/status', protect, authorize('patient', 'doctor', 'admin', 'receptionist'), updateAppointmentStatus);
 
 export default router;

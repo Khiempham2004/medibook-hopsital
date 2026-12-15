@@ -20,11 +20,11 @@ const User_1 = __importDefault(require("../models/User"));
 // @route   POST /api/appointments
 // @access  Private/Patient or Admin
 const createAppointment = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
-    var _a, _b;
+    var _a, _b, _c;
     try {
         const { doctorId, appointmentDate, timeSlot, reason, patientId } = req.body;
         let appointmentPatientId = (_a = req.user) === null || _a === void 0 ? void 0 : _a._id;
-        if (((_b = req.user) === null || _b === void 0 ? void 0 : _b.role) === 'admin') {
+        if (((_b = req.user) === null || _b === void 0 ? void 0 : _b.role) === 'admin' || ((_c = req.user) === null || _c === void 0 ? void 0 : _c.role) === 'receptionist') {
             if (!patientId) {
                 res.status(400);
                 throw new Error('Vui lòng chọn bệnh nhân cần đặt lịch.');
@@ -95,8 +95,8 @@ const getMyAppointments = (req, res, next) => __awaiter(void 0, void 0, void 0, 
                 .populate('patient', 'name email phone')
                 .sort({ appointmentDate: -1 });
         }
-        else if (role === 'admin') {
-            // Trả về toàn bộ lịch cho Admin
+        else if (role === 'admin' || role === 'receptionist') {
+            // Trả về toàn bộ lịch cho Admin và lễ tân
             appointments = yield Appointment_1.default.find({})
                 .populate('patient', 'name email phone')
                 .populate({
@@ -116,13 +116,39 @@ exports.getMyAppointments = getMyAppointments;
 // @route   PATCH /api/appointments/:id/status
 // @access  Private/Doctor or Admin
 const updateAppointmentStatus = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b, _c;
     try {
         const { status, cancellationReason } = req.body;
         const appointmentId = req.params.id;
+        const allowedStatuses = ['pending', 'confirmed', 'cancelled', 'completed', 'no_show'];
+        if (!allowedStatuses.includes(status)) {
+            res.status(400);
+            throw new Error('Trạng thái lịch hẹn không hợp lệ.');
+        }
         const appointment = yield Appointment_1.default.findById(appointmentId);
         if (!appointment) {
             res.status(404);
             throw new Error('Không tìm thấy lịch khám.');
+        }
+        const role = (_a = req.user) === null || _a === void 0 ? void 0 : _a.role;
+        if (role === 'patient' && appointment.patient.toString() !== ((_b = req.user) === null || _b === void 0 ? void 0 : _b._id.toString())) {
+            res.status(403);
+            throw new Error('Bạn không có quyền cập nhật lịch khám này.');
+        }
+        if (role === 'doctor') {
+            const doctorProfile = yield DoctorProfile_1.default.findOne({ user: (_c = req.user) === null || _c === void 0 ? void 0 : _c._id });
+            if (!doctorProfile || appointment.doctor.toString() !== doctorProfile._id.toString()) {
+                res.status(403);
+                throw new Error('Bạn không có quyền cập nhật lịch khám này.');
+            }
+        }
+        if (role === 'patient' && status !== 'cancelled') {
+            res.status(403);
+            throw new Error('Bệnh nhân chỉ được phép hủy lịch khám.');
+        }
+        if (role === 'receptionist' && !['confirmed', 'cancelled'].includes(status)) {
+            res.status(403);
+            throw new Error('Lễ tân chỉ được xác nhận hoặc hủy lịch khám.');
         }
         // Yêu cầu bắt buộc phải có lý do nếu đổi trạng thái thành cancelled
         if (status === 'cancelled' && (!cancellationReason || cancellationReason.trim() === '')) {

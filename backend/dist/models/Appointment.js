@@ -45,6 +45,22 @@ const appointmentSchema = new mongoose_1.Schema({
         ref: "DoctorProfile",
         required: true,
     },
+    hospital: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: "Hospital",
+    },
+    department: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: "Department",
+    },
+    service: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: "MedicalService",
+    },
+    schedule: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: "DoctorSchedule",
+    },
     appointmentDate: {
         type: Date,
         required: true,
@@ -55,7 +71,7 @@ const appointmentSchema = new mongoose_1.Schema({
     },
     status: {
         type: String,
-        enum: ["pending", "confirmed", "cancelled", "completed"],
+        enum: ["pending", "confirmed", "cancelled", "completed", "no_show"],
         default: "pending",
     },
     reason: {
@@ -64,8 +80,19 @@ const appointmentSchema = new mongoose_1.Schema({
     },
     cancellationReason: {
         type: String,
+        trim: true,
+        maxlength: 1000,
+    },
+    notes: {
+        type: String,
+        trim: true,
+        maxlength: 3000,
     },
 }, {
     timestamps: true,
 });
+appointmentSchema.index({ patient: 1, appointmentDate: -1 });
+appointmentSchema.index({ doctor: 1, appointmentDate: 1, timeSlot: 1 });
+appointmentSchema.index({ doctor: 1, status: 1, appointmentDate: 1 });
+appointmentSchema.index({ hospital: 1, appointmentDate: 1, status: 1 });
 exports.default = mongoose_1.default.model("Appointment", appointmentSchema);

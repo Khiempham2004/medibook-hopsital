@@ -16,7 +16,7 @@ export const createAppointment = async (
     const { doctorId, appointmentDate, timeSlot, reason, patientId } = req.body;
     let appointmentPatientId = req.user?._id;
 
-    if (req.user?.role === 'admin') {
+    if (req.user?.role === 'admin' || req.user?.role === 'receptionist') {
       if (!patientId) {
         res.status(400);
         throw new Error('Vui lòng chọn bệnh nhân cần đặt lịch.');
@@ -97,8 +97,8 @@ export const getMyAppointments = async (
       appointments = await Appointment.find({ doctor: doctorProfile._id })
         .populate('patient', 'name email phone')
         .sort({ appointmentDate: -1 });
-    } else if (role === 'admin') {
-      // Trả về toàn bộ lịch cho Admin
+    } else if (role === 'admin' || role === 'receptionist') {
+      // Trả về toàn bộ lịch cho Admin và lễ tân
       appointments = await Appointment.find({})
         .populate('patient', 'name email phone')
         .populate({
@@ -125,12 +125,43 @@ export const updateAppointmentStatus = async (
   try {
     const { status, cancellationReason } = req.body;
     const appointmentId = req.params.id;
+    const allowedStatuses = ['pending', 'confirmed', 'cancelled', 'completed', 'no_show'];
+
+    if (!allowedStatuses.includes(status)) {
+      res.status(400);
+      throw new Error('Trạng thái lịch hẹn không hợp lệ.');
+    }
 
     const appointment = await Appointment.findById(appointmentId);
 
     if (!appointment) {
       res.status(404);
       throw new Error('Không tìm thấy lịch khám.');
+    }
+
+    const role = req.user?.role;
+
+    if (role === 'patient' && appointment.patient.toString() !== req.user?._id.toString()) {
+      res.status(403);
+      throw new Error('Bạn không có quyền cập nhật lịch khám này.');
+    }
+
+    if (role === 'doctor') {
+      const doctorProfile = await DoctorProfile.findOne({ user: req.user?._id });
+      if (!doctorProfile || appointment.doctor.toString() !== doctorProfile._id.toString()) {
+        res.status(403);
+        throw new Error('Bạn không có quyền cập nhật lịch khám này.');
+      }
+    }
+
+    if (role === 'patient' && status !== 'cancelled') {
+      res.status(403);
+      throw new Error('Bệnh nhân chỉ được phép hủy lịch khám.');
+    }
+
+    if (role === 'receptionist' && !['confirmed', 'cancelled'].includes(status)) {
+      res.status(403);
+      throw new Error('Lễ tân chỉ được xác nhận hoặc hủy lịch khám.');
     }
 
     // Yêu cầu bắt buộc phải có lý do nếu đổi trạng thái thành cancelled

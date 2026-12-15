@@ -35,7 +35,11 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importStar(require("mongoose"));
 const workingHourSchema = new mongoose_1.Schema({
-    dayOfWeek: { type: String, required: true },
+    dayOfWeek: {
+        type: String,
+        enum: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        required: true,
+    },
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
 }, { _id: false });
@@ -49,6 +53,27 @@ const doctorProfileSchema = new mongoose_1.Schema({
         type: mongoose_1.Schema.Types.ObjectId,
         ref: "Specialty",
         required: true,
+    },
+    department: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: "Department",
+    },
+    hospital: {
+        type: mongoose_1.Schema.Types.ObjectId,
+        ref: "Hospital",
+    },
+    bio: {
+        type: String,
+        trim: true,
+        maxlength: 3000,
+    },
+    education: {
+        type: [String],
+        default: [],
+    },
+    languages: {
+        type: [String],
+        default: [],
     },
     consultationFee: {
         type: Number,
@@ -72,4 +97,7 @@ const doctorProfileSchema = new mongoose_1.Schema({
 }, {
     timestamps: true,
 });
+doctorProfileSchema.index({ user: 1 }, { unique: true });
+doctorProfileSchema.index({ specialty: 1, status: 1 });
+doctorProfileSchema.index({ hospital: 1, department: 1, status: 1 });
 exports.default = mongoose_1.default.model("DoctorProfile", doctorProfileSchema);

@@ -44,12 +44,19 @@ const specialtySchema = new mongoose_1.Schema({
     description: {
         type: String,
         required: true,
+        trim: true,
+        maxlength: 2000,
     },
     imageUrl: {
         type: String,
         trim: true,
     },
+    isActive: {
+        type: Boolean,
+        default: true,
+    },
 }, {
     timestamps: true,
 });
+specialtySchema.index({ name: 'text', description: 'text' });
 exports.default = mongoose_1.default.model('Specialty', specialtySchema);

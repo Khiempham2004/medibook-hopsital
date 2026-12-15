@@ -21,7 +21,7 @@ const generateToken_1 = __importDefault(require("../utils/generateToken"));
 // @access  Public
 const register = (req, res, next) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { name, email, password, phone, role } = req.body;
+        const { name, email, password, phone } = req.body;
         const userExists = yield User_1.default.findOne({ email });
         if (userExists) {
             res.status(400);
@@ -34,7 +34,7 @@ const register = (req, res, next) => __awaiter(void 0, void 0, void 0, function*
             email,
             password: hashedPassword,
             phone,
-            role,
+            role: "patient",
         });
         if (user) {
             res.status(200).json({

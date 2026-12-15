@@ -17,6 +17,6 @@ router.get('/doctor-only', protect, authorize('doctor', 'admin'), (req: AuthRequ
   res.json({ message: 'Hello Doctor/Admin', user: req.user });
 });
 
-router.get('/patients', protect, authorize('admin'), getPatients);
+router.get('/patients', protect, authorize('admin', 'receptionist'), getPatients);
 
 export default router;
